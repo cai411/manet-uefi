@@ -61,6 +61,14 @@ jobs:
             https://github.com/oosexgang/hakios-xnu-kernel.git "$RUNNER_TEMP/hk"
           git -C "$RUNNER_TEMP/hk" log --oneline -1
 
+      - name: Exec debug patch
+        run: |
+          # Temporary: make the kernel say why load_machfile refused a file, so the
+          # EXEC_EXIT_REASON_BAD_MACHO kill of init stops being a guess.
+          cp -v patches/0008-exec-debug.patch "$RUNNER_TEMP/hk/kernel/patches/"
+          echo 0008-exec-debug.patch >> "$RUNNER_TEMP/hk/kernel/patches/series"
+          tail -3 "$RUNNER_TEMP/hk/kernel/patches/series"
+
       - name: Device package
         run: |
           mkdir -p "$RUNNER_TEMP/hk/arch/arm64/boot/dts/manet"
