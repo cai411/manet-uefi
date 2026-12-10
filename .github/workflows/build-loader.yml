@@ -41,7 +41,16 @@ jobs:
           cd "$RUNNER_TEMP/hk"
           python3 tools/boards.py check
 
+      - name: Patches
+        run: |
+          cp -v patches/console.c "$RUNNER_TEMP/hk/arch/arm64/boot/src/console.c"
+
       - name: Build loader
+        env:
+          # The loader looks for its payload at PAYLOAD_BASE. Mu-Silicium reserves XNU_PAYLOAD_BASE
+          # = 0xC7800000 for 64 MB on this phone -- the UEFI memory map says "c7800000-cb800000
+          # type 0" -- not the 0xF0000000 the upstream convention assumes.
+          LOADER_CFLAGS: "-DPAYLOAD_BASE=0xC7800000"
         run: |
           cd "$RUNNER_TEMP/hk"
           bash arch/arm64/boot/build.sh 2>&1 | tee "$RUNNER_TEMP/loader.log"
