@@ -1,0 +1,27 @@
+## @file
+#  manet bring-up probe (framebuffer colour bands)
+#
+#  Copyright (c) 2026, manet bring-up. SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = ManetProbe
+  FILE_GUID                      = A154CB2F-0729-4FB7-9472-B8F3EB4A5624
+  MODULE_TYPE                    = UEFI_APPLICATION
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = ManetProbeEntry
+
+[Sources]
+  ManetProbe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+
+[LibraryClasses]
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  DebugLib
+
+[Depex]
+  TRUE

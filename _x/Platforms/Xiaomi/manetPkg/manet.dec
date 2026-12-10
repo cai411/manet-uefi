@@ -1,0 +1,27 @@
+##
+# Redmi K70 Pro (manet) / SM8650-AB platform package
+#
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  DEC_SPECIFICATION              = 0x00010005
+  PACKAGE_NAME                   = manetPkg
+  PACKAGE_UNI_FILE               = manetPkg.uni
+  PACKAGE_GUID                   = 2A8F8C31-6D9E-4C3B-9F41-5B7E2C1D0A64
+  PACKAGE_VERSION                = 0.1
+
+[Includes]
+  Include
+
+[LibraryClasses]
+
+[Guids]
+
+[Ppis]
+
+[Protocols]
+
+[PcdsFixedAtBuild]
+
+[PcdsFeatureFlag]
