@@ -1,13 +1,12 @@
 From: manet bring-up
-Subject: [PATCH] mach_loader: say whether the tail ran and what it returns
+Subject: [PATCH] mach_loader: say whether parse_machfile reaches its tail
 
-The scan loop reports no failed command but the function still returns 4, so
-print on entry to the tail and right before the return, with the dynlinker
-pointer and the signature flags.
+The scan loop reports no failed command but the function returns 4, so print
+on entry to the tail with the dynlinker pointer and the signature flags.
 
 ---
- bsd/kern/mach_loader.c | 4 ++++
- 1 file changed, 4 insertions(+)
+ bsd/kern/mach_loader.c | 2 ++
+ 1 file changed, 2 insertions(+)
 
 diff --git a/bsd/kern/mach_loader.c b/bsd/kern/mach_loader.c
 --- a/bsd/kern/mach_loader.c
@@ -17,8 +16,3 @@ diff --git a/bsd/kern/mach_loader.c b/bsd/kern/mach_loader.c
 +		printf("hakios: pf enter-tail ret %d dlp %p needs %d sigs %d\n",
 +		    ret, dlp, result->needs_dynlinker, got_code_signatures);
  		if (!got_code_signatures && cs_process_global_enforcement()) {
-@@ -1993,3 +1995,4 @@
- 	kfree_data(addr, alloc_size);
-+	printf("hakios: pf out ret %d\n", ret);
- 
- 	return ret;
