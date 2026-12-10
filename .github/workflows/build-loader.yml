@@ -18,7 +18,7 @@ jobs:
       - name: Toolchain
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends clang lld python3 git
+          sudo apt-get install -y --no-install-recommends clang lld python3 git liblzfse1
           echo "--- versions ---"
           clang --version | head -1
           python3 --version
@@ -45,12 +45,22 @@ jobs:
         run: |
           cp -v patches/console.c "$RUNNER_TEMP/hk/arch/arm64/boot/src/console.c"
 
+      - name: Identity
+        run: |
+          # The loader is told it runs on an iPhone by identity.h, made from that iPhone's
+          # device tree. DeviceTree.d47ap.im4p is the member of iPhone17,3_27.2.1_24B156
+          # (Firmware/all_flash/DeviceTree.d47ap.im4p) fetched with HTTP range requests --
+          # 65 KB out of a 12 GB IPSW. build.sh looks for $IDENTITY, then $IOS/DeviceTree.bin.
+          mkdir -p "$RUNNER_TEMP/ios27"
+          cp -v DeviceTree.d47ap.im4p "$RUNNER_TEMP/ios27/DeviceTree.bin"
+
       - name: Build loader
         env:
           # The loader looks for its payload at PAYLOAD_BASE. Mu-Silicium reserves XNU_PAYLOAD_BASE
           # = 0xC7800000 for 64 MB on this phone -- the UEFI memory map says "c7800000-cb800000
           # type 0" -- not the 0xF0000000 the upstream convention assumes.
           LOADER_CFLAGS: "-DPAYLOAD_BASE=0xC7800000"
+          IDENTITY: "${{ runner.temp }}/ios27/DeviceTree.bin"
         run: |
           cd "$RUNNER_TEMP/hk"
           bash arch/arm64/boot/build.sh 2>&1 | tee "$RUNNER_TEMP/loader.log"
