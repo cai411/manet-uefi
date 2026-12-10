@@ -68,10 +68,12 @@ jobs:
           cp -v patches/0010-loadtrace.patch "$RUNNER_TEMP/hk/kernel/patches/"
           cp -v patches/0011-loadtrace2.patch "$RUNNER_TEMP/hk/kernel/patches/"
           cp -v patches/0012-lastcode.patch "$RUNNER_TEMP/hk/kernel/patches/"
+          cp -v patches/0013-cmd.patch "$RUNNER_TEMP/hk/kernel/patches/"
           echo 0010-loadtrace.patch >> "$RUNNER_TEMP/hk/kernel/patches/series"
           echo 0011-loadtrace2.patch >> "$RUNNER_TEMP/hk/kernel/patches/series"
           echo 0012-lastcode.patch >> "$RUNNER_TEMP/hk/kernel/patches/series"
-          tail -5 "$RUNNER_TEMP/hk/kernel/patches/series"
+          echo 0013-cmd.patch >> "$RUNNER_TEMP/hk/kernel/patches/series"
+          tail -6 "$RUNNER_TEMP/hk/kernel/patches/series"
 
       - name: Device package
         run: |
