@@ -56,6 +56,7 @@ jobs:
           mkdir -p out
           cp -v "$RUNNER_TEMP"/mu/Mu-manet* out/ 2>/dev/null || true
           cp -v "$RUNNER_TEMP"/mu/Build/manetPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd out/ 2>/dev/null || true
+          cp -v "$RUNNER_TEMP"/mu/Build/manetPkg/DEBUG_CLANGPDB/AARCH64/ManetProbe.efi out/ 2>/dev/null || true
           cp -v "$RUNNER_TEMP"/mu/build.log out/ 2>/dev/null || true
           ls -l out
 
