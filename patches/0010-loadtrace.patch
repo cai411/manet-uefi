@@ -14,7 +14,7 @@ both numbers, so the log names the place.
 diff --git a/bsd/kern/mach_loader.c b/bsd/kern/mach_loader.c
 --- a/bsd/kern/mach_loader.c
 +++ b/bsd/kern/mach_loader.c
-@@ -791,9 +791,12 @@
+@@ -791,9 +791,11 @@
  #endif /* __ARM_MIXED_PAGE_SIZE__ && XNU_TARGET_OS_OSX */
  
  	pmap = pmap_create_options(get_task_ledger(ledger_task),
@@ -26,7 +26,8 @@ diff --git a/bsd/kern/mach_loader.c b/bsd/kern/mach_loader.c
  		return LOAD_RESOURCE;
  	}
  	int vm_map_pageshift = PAGE_SHIFT;
-@@ -1989,6 +1992,9 @@
+@@ -1991,6 +1993,9 @@
+ 	}
  
  	kfree_data(addr, alloc_size);
  
@@ -35,4 +36,3 @@ diff --git a/bsd/kern/mach_loader.c b/bsd/kern/mach_loader.c
 +	}
  	return ret;
  }
- 
