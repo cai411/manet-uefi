@@ -19,12 +19,19 @@ jobs:
 
       - name: Toolchain
         run: |
+          set -x
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            build-essential git curl clang-20 lld-20 python3 perl xz-utils \
+            build-essential git curl python3 perl xz-utils \
             flex bison m4 autoconf libssl-dev zlib1g-dev
-          clang-20 --version | head -1
-          ls /usr/lib/llvm-20/bin/ld64.lld /usr/lib/llvm-20/bin/llvm-nm /usr/lib/llvm-20/bin/llvm-strip
+          # noble ships clang-18 and XNU wants 19 or newer (kernel/host/xnu-clang): LLVM's own repo
+          curl -fsSL https://apt.llvm.org/llvm-svn.asc | sudo gpg --dearmor -o /usr/share/keyrings/llvm.gpg
+          echo "deb [signed-by=/usr/share/keyrings/llvm.gpg] http://apt.llvm.org/noble/ llvm-toolchain-noble-20 main" \
+            | sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-20 lld-20
+          /usr/lib/llvm-20/bin/clang --version | head -1
+          ls -l /usr/lib/llvm-20/bin/ld64.lld /usr/lib/llvm-20/bin/llvm-nm /usr/lib/llvm-20/bin/llvm-strip
 
       - name: iPhoneOS SDK (the headers only, 233 MB)
         run: |
