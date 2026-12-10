@@ -1,0 +1,72 @@
+/dts-v1/;
+
+// Redmi K70 Pro. Started by tools/boards.py new from manet.dts.
+// Every value here is to be checked against the device before it is relied on (Documentation/porting.md).
+/ {
+	name = "manet";                         // what the loader puts in /chosen/darwin-board
+	description = "Redmi K70 Pro";
+	soc = "sm8650";
+
+	// Nothing yet: a feature is listed once its driver has been seen to work on this board
+	// (Documentation/porting.md goes through them in the order to try).
+	features = <>;
+
+	// The loader (arch/arm64/boot/) under this phone's UEFI: it recognises manet by the framebuffer the
+	// firmware reports -- cont_splash_region, 1440 x 3200 at 0xFC400000, as the ABL leaves it and as our
+	// own probe drew into it (Documentation/porting.md, step 3).
+	loader {
+		fb-base = <0xFC400000>;
+	};
+
+	// The panel: qcom,mdss_dsi_n11u_42_02_0a_dsc_cmd ("xiaomi n11u 42 02 0a cmd mode dsc dsi panel")
+	// "soft" until the display clocks say otherwise: SM8650's dispcc has no mdss_core_gdsc (soc.dtsi's
+	// clocks { } says why), and "dcs" wants one. The values below are what the panel's node says, kept
+	// for when that is solved.
+	backlight {
+		type = "soft";
+		// panel-mode = "command";
+		// min = <25>;
+		// max = <4095>;
+		// restore = <307>;
+		// bytes = <2>;
+		// byte-order = "msb-first";
+	};
+
+	// The keys on the PMICs, for the feature "buttons-pmic": SPMI slave << 8 | the high byte of the
+	// peripheral's registers.
+	buttons {
+		pon = <0x013>;
+		pon-name = "the PMK8550's power-on block";
+		volume-up = <0x18d>;
+		volume-up-name = "GPIO6 of the PM8550";
+	};
+
+	// The PMIC's real-time clock, read once at boot (rtc=0 leaves it alone): SPMI slave << 8 | the high byte
+	// of its RTC_RW block's registers.
+	rtc {
+		peripheral = <0x061>;
+		name = "the PMK8550's RTC";
+	};
+
+	// The flashlight's part on the PMIC, for the feature "torch-pm8350c": the flash LED module and that
+	// PMIC's temperature alarm, each as SPMI slave << 8 | the high byte of its registers.
+	torch {
+		flash = <0x1ee>;
+		alarm = <0x10a>;
+	};
+
+	// The touch controller's wiring, for a feature "touch-...": its reset and its interrupt are from the tree, and the serial engine it is on;
+	// the engine's clocks and votes, the bus's pins and the supplies are yours to fill in
+	// (arch/arm64/boot/dts/_template/board.dts says where each is).
+	// touch {
+		// serial-engine = <0x00a90000>;
+		// interrupt = <162>;
+		// reset = <161>;
+		// coordinates = <0x0002327f 0x0004e1ff>;
+	// };
+
+	// The microphones' codec, for the feature "mic-wcd938x": its reset pin is from the tree.
+	mic {
+		codec-reset = <107>;
+	};
+};
