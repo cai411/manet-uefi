@@ -1,4 +1,4 @@
-﻿name: Build kernel (manet)
+name: Build kernel (manet)
 
 # Apple's XNU (xnu-12377.121.6) with the HakiOS overlay and patches, as plain arm64 (no PAC),
 # MACHINE=BCM2837, DEVELOPMENT -- one kernel serves every board, and it learns which one it is on
@@ -65,8 +65,8 @@ jobs:
         run: |
           # Temporary: make the kernel say why pmap_create_options returned NULL, so the
           # LOAD_RESOURCE kill of init stops being a guess.
-          cp -v patches/0009-pmap-debug.patch "$RUNNER_TEMP/hk/kernel/patches/"
-          echo 0009-pmap-debug.patch >> "$RUNNER_TEMP/hk/kernel/patches/series"
+          cp -v patches/0010-loadtrace.patch "$RUNNER_TEMP/hk/kernel/patches/"
+          echo 0010-loadtrace.patch >> "$RUNNER_TEMP/hk/kernel/patches/series"
           tail -3 "$RUNNER_TEMP/hk/kernel/patches/series"
 
       - name: Device package

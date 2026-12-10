@@ -1,0 +1,38 @@
+From: manet bring-up
+Subject: [PATCH] mach_loader: print the pmap flags and parse_machfile's answer
+
+load_machfile returns LOAD_RESOURCE (4) and the pmap probe of 0009 stayed
+silent, so the code is not the one that gives up on pmap_create_options. The
+value must come back from parse_machfile, which has no return of its own that
+produces 4: it forwards what load_segment, load_dylinker and the rest say. Say
+both numbers, so the log names the place.
+
+---
+ bsd/kern/mach_loader.c | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/bsd/kern/mach_loader.c b/bsd/kern/mach_loader.c
+--- a/bsd/kern/mach_loader.c
++++ b/bsd/kern/mach_loader.c
+@@ -791,9 +791,12 @@
+ #endif /* __ARM_MIXED_PAGE_SIZE__ && XNU_TARGET_OS_OSX */
+ 
+ 	pmap = pmap_create_options(get_task_ledger(ledger_task),
+ 	    (vm_map_size_t) 0,
+ 	    pmap_flags);
++	printf("hakios: pmap_create_options flags 0x%x pmap %p\n",
++	    pmap_flags, pmap);
+ 	if (pmap == NULL) {
+ 		return LOAD_RESOURCE;
+ 	}
+ 	int vm_map_pageshift = PAGE_SHIFT;
+@@ -1989,6 +1992,9 @@
+ 
+ 	kfree_data(addr, alloc_size);
+ 
++	if (ret != LOAD_SUCCESS) {
++		printf("hakios: parse_machfile ret %d\n", ret);
++	}
+ 	return ret;
+ }
+ 
