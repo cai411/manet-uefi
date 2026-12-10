@@ -1,0 +1,74 @@
+name: Build kernel (manet)
+
+# Apple's XNU (xnu-12377.121.6) with the HakiOS overlay and patches, as plain arm64 (no PAC),
+# MACHINE=BCM2837, DEVELOPMENT -- one kernel serves every board, and it learns which one it is on
+# at boot from /chosen/darwin-board, which the loader fills in from the device package's board.dts.
+#
+# Linux path (Documentation/building.md): clang-20 + lld-20 + theos' iPhoneOS16.5.sdk headers,
+# no theos toolchain -- kernel/host/llvm covers what ld64.lld lacks.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential git curl clang-20 lld-20 python3 perl xz-utils \
+            flex bison m4 autoconf libssl-dev zlib1g-dev
+          clang-20 --version | head -1
+          ls /usr/lib/llvm-20/bin/ld64.lld /usr/lib/llvm-20/bin/llvm-nm /usr/lib/llvm-20/bin/llvm-strip
+
+      - name: iPhoneOS SDK (the headers only, 233 MB)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks "$RUNNER_TEMP/sdks"
+          git -C "$RUNNER_TEMP/sdks" sparse-checkout set iPhoneOS16.5.sdk
+          du -sh "$RUNNER_TEMP/sdks/iPhoneOS16.5.sdk"
+          ls "$RUNNER_TEMP/sdks/iPhoneOS16.5.sdk/usr/include/mach" | head -5
+
+      - name: HakiOS tree
+        run: |
+          git clone --depth 1 --branch common \
+            https://github.com/oosexgang/hakios-xnu-kernel.git "$RUNNER_TEMP/hk"
+          git -C "$RUNNER_TEMP/hk" log --oneline -1
+
+      - name: Device package
+        run: |
+          mkdir -p "$RUNNER_TEMP/hk/arch/arm64/boot/dts/manet"
+          cp -v manet/board.dts manet/soc.dtsi "$RUNNER_TEMP/hk/arch/arm64/boot/dts/manet/"
+          cd "$RUNNER_TEMP/hk" && python3 tools/boards.py check
+
+      - name: Build kernel
+        env:
+          # kernel/env.sh defaults DARWIN_SDK to $THEOS/sdks/iPhoneOS16.5.sdk; there is no theos here
+          DARWIN_SDK: ${{ runner.temp }}/sdks/iPhoneOS16.5.sdk
+          XNU_CLANG_DIR: /usr/lib/llvm-20/bin
+          XNU_WARNINGS: "1"
+        run: |
+          cd "$RUNNER_TEMP/hk"
+          bash kernel/build.sh -j"$(nproc)" 2>&1 | tee "$RUNNER_TEMP/kernel.log"
+          echo "--- what came out ---"
+          ls -la "$RUNNER_TEMP"/xnu-12377-hakios/BUILD/obj/mach.development.bcm2837 || true
+
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out
+          cp -v "$RUNNER_TEMP"/xnu-12377-hakios/BUILD/obj/mach.development.bcm2837 out/ 2>/dev/null || true
+          cp -v "$RUNNER_TEMP"/xnu-12377-hakios/BUILD/obj/*.dSYM/Contents/Resources/DWARF/* out/ 2>/dev/null || true
+          cp -v "$RUNNER_TEMP/kernel.log" out/ 2>/dev/null || true
+          cp -v "$RUNNER_TEMP"/xnu-12377-hakios-deps/warnings-ours.txt out/ 2>/dev/null || true
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-manet
+          path: out/
+          if-no-files-found: warn
