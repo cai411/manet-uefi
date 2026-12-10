@@ -1,0 +1,25 @@
+From: manet bring-up
+Subject: [PATCH] mach_loader: say why load_machfile gives up on pmap_create_options
+
+load_machfile returns LOAD_RESOURCE (4) only from two places: set_code_unprotect
+when the binary asks for a text decrypter (our binaries no longer do: cryptsize 0),
+and this one. So the exec of our stage0 dies on pmap_create_options, and the
+kernel does not say which argument it dislikes.
+
+---
+ bsd/kern/mach_loader.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/bsd/kern/mach_loader.c b/bsd/kern/mach_loader.c
+--- a/bsd/kern/mach_loader.c
++++ b/bsd/kern/mach_loader.c
+@@ -794,6 +794,9 @@
+ 	pmap = pmap_create_options(get_task_ledger(ledger_task),
+ 	    (vm_map_size_t) 0,
+ 	    pmap_flags);
++	if (pmap == NULL) {
++		printf("hakios: pmap_create_options NULL: flags 0x%x ledger %p\n", pmap_flags, get_task_ledger(ledger_task));
++	}
+ 	if (pmap == NULL) {
+ 		return LOAD_RESOURCE;
+ 	}
