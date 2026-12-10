@@ -1,0 +1,65 @@
+name: Build manet UEFI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout build repo
+        uses: actions/checkout@v4
+
+      - name: Fetch Mu-Silicium (with submodules)
+        run: |
+          git clone --recursive --depth 1 \
+            https://github.com/Project-Silicium/Mu-Silicium.git "$RUNNER_TEMP/mu"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pip git mono-devel build-essential lld uuid-dev nasm \
+            gcc-aarch64-linux-gnu python3 python3-git python3-pip gettext locales \
+            gnupg ca-certificates python3-venv clang llvm curl
+          python3 -m pip install -r "$RUNNER_TEMP/mu/pip-requirements.txt" \
+            --break-system-packages
+
+      - name: Onboard manet board package
+        run: |
+          MU="$RUNNER_TEMP/mu"
+          tar xzf manet-binaries.tar.gz -C "$MU"
+          tar xzf manet-pkg.tar.gz      -C "$MU"
+          echo "--- onboarded files ---"
+          ls -l "$MU/Platforms/Xiaomi/manetPkg/manet.dsc" \
+                "$MU/Resources/Configs/manet.toml" \
+                "$MU/Resources/DTBs/manet.dtb"
+          echo "efi files : $(find "$MU/Binaries/manet" -name '*.efi' | wc -l)"
+          echo "inf files : $(find "$MU/Binaries/manet" -name '*.inf' | wc -l)"
+          echo "DXE INF   : $(grep -cE '^[[:space:]]*INF ' "$MU/Platforms/Xiaomi/manetPkg/Include/DXE.inc")"
+          echo "MISSING   : $(grep -c MISSING "$MU/Platforms/Xiaomi/manetPkg/Include/DXE.inc" || true)"
+
+      - name: Build UEFI
+        working-directory: ${{ runner.temp }}/mu
+        env:
+          CLANGPDB_AARCH64_PREFIX: aarch64-linux-gnu-
+        run: |
+          ./build_uefi.py -d manet -r DEBUG -c -m 0 2>&1 | tee build.log
+
+      - name: Collect results
+        if: always()
+        run: |
+          mkdir -p out
+          cp -v "$RUNNER_TEMP"/mu/Mu-manet* out/ 2>/dev/null || true
+          cp -v "$RUNNER_TEMP"/mu/Build/manetPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd out/ 2>/dev/null || true
+          cp -v "$RUNNER_TEMP"/mu/build.log out/ 2>/dev/null || true
+          ls -l out
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mu-manet-debug
+          path: out/
+          if-no-files-found: warn
