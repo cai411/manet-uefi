@@ -1,27 +1,24 @@
 From: manet bring-up
-Subject: [PATCH] mach_loader: say which command ends the scan, with what code
+Subject: [PATCH] mach_loader: say whether the tail ran and what it returns
 
-The code at the end of parse_machfile is 4 and the segment and dylinker traces
-stay silent, which cannot both be true if 4 were theirs. Print the command the
-scan stops on and the code it stops with, and the code at the top of each pass,
-so the run says where 4 enters.
+The scan loop reports no failed command but the function still returns 4, so
+print on entry to the tail and right before the return, with the dynlinker
+pointer and the signature flags.
 
 ---
- bsd/kern/mach_loader.c | 5 +++++
- 1 file changed, 5 insertions(+)
+ bsd/kern/mach_loader.c | 4 ++++
+ 1 file changed, 4 insertions(+)
 
 diff --git a/bsd/kern/mach_loader.c b/bsd/kern/mach_loader.c
 --- a/bsd/kern/mach_loader.c
 +++ b/bsd/kern/mach_loader.c
-@@ -1925,3 +1925,5 @@
- 			if (ret != LOAD_SUCCESS) {
-+				printf("hakios: pf cmd 0x%x ret %d pass %d depth %d\n",
-+				    lcp->cmd, ret, pass, depth);
- 				break;
- 			}
-@@ -1929,4 +1931,5 @@
- 		if (ret != LOAD_SUCCESS) {
-+			printf("hakios: pf endpass ret %d pass %d depth %d\n", ret, pass, depth);
- 			break;
- 		}
- 	}
+@@ -1934,2 +1934,4 @@
+ 	if (ret == LOAD_SUCCESS) {
++		printf("hakios: pf enter-tail ret %d dlp %p needs %d sigs %d\n",
++		    ret, dlp, result->needs_dynlinker, got_code_signatures);
+ 		if (!got_code_signatures && cs_process_global_enforcement()) {
+@@ -1993,3 +1995,4 @@
+ 	kfree_data(addr, alloc_size);
++	printf("hakios: pf out ret %d\n", ret);
+ 
+ 	return ret;
