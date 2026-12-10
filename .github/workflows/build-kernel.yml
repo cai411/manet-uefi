@@ -32,20 +32,21 @@ jobs:
           /usr/lib/llvm-20/bin/clang --version | head -1
           ls -l /usr/lib/llvm-20/bin/ld64.lld /usr/lib/llvm-20/bin/llvm-nm /usr/lib/llvm-20/bin/llvm-strip
 
-      - name: theos (cctools' ld64)
+      - name: theos toolchain (cctools' ld64)
         run: |
-          # build.sh says it plainly: "ld64.lld does not implement -image_base, -segaddr and
-          # -segment_order: ... Do not boot it." A kernel for a phone is linked by cctools' ld64,
-          # which is what theos carries for Linux.
+          # kernel/build.sh takes theos' cctools when they are present, else LLVM's -- and CHANGELOG.md:960 is
+          # explicit: "a kernel linked by LLVM's linker is not laid out for a phone and has not been booted".
+          # Our LLVM-linked kernel did boot to 22 s and then died in recount_track_cpu_kind, which is that.
+          # theos' Linux toolchain is not in its git tree; install-theos pulls it from L1ghtmann's release.
           rm -rf "$HOME/theos"
-          git clone --depth 1 --recursive https://github.com/theos/theos.git "$HOME/theos" \
-            || echo "THEOS-CLONE-FAILED"
-          echo "--- theos top level ---"
-          ls "$HOME/theos" || true
-          echo "--- theos toolchain ---"
+          git clone --depth 1 https://github.com/theos/theos.git "$HOME/theos" || echo "THEOS-CLONE-FAILED"
+          curl -fsSL "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-$(uname -m).tar.xz" \
+            | tar -xJf - -C "$HOME/theos/toolchain/" || echo "TOOLCHAIN-FETCH-FAILED"
+          echo "--- toolchain/ ---"
           ls "$HOME/theos/toolchain" 2>/dev/null || echo "no toolchain directory"
-          ls "$HOME/theos/toolchain/linux/iphone/bin" 2>/dev/null | head -20 || echo "no linux/iphone/bin"
-          "$HOME/theos/toolchain/linux/iphone/bin/ld64" -v 2>&1 | head -3 || echo "no ld64"
+          echo "--- linux/iphone/bin ---"
+          ls "$HOME/theos/toolchain/linux/iphone/bin" 2>/dev/null | head -30 || echo "no linux/iphone/bin"
+          "$HOME/theos/toolchain/linux/iphone/bin/ld64" -v 2>&1 | head -3 || echo "NO-LD64"
 
       - name: iPhoneOS SDK (the headers only, 233 MB)
         run: |
