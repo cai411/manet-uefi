@@ -66,8 +66,10 @@ jobs:
           # Temporary: make the kernel say why pmap_create_options returned NULL, so the
           # LOAD_RESOURCE kill of init stops being a guess.
           cp -v patches/0010-loadtrace.patch "$RUNNER_TEMP/hk/kernel/patches/"
+          cp -v patches/0011-loadtrace2.patch "$RUNNER_TEMP/hk/kernel/patches/"
           echo 0010-loadtrace.patch >> "$RUNNER_TEMP/hk/kernel/patches/series"
-          tail -3 "$RUNNER_TEMP/hk/kernel/patches/series"
+          echo 0011-loadtrace2.patch >> "$RUNNER_TEMP/hk/kernel/patches/series"
+          tail -4 "$RUNNER_TEMP/hk/kernel/patches/series"
 
       - name: Device package
         run: |
