@@ -1,0 +1,48 @@
+From: manet bring-up
+Subject: [PATCH] mach_loader: say which segment or dylinker load returns the code
+
+parse_machfile answers 4 for /sbin/launchd and nothing in it returns 4 of its
+own: every 4 it can answer is forwarded from load_segment or load_dylinker.
+Print the answer of those three calls, so the log names the one that fails
+instead of the loader.
+
+---
+ bsd/kern/mach_loader.c | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/bsd/kern/mach_loader.c b/bsd/kern/mach_loader.c
+--- a/bsd/kern/mach_loader.c
++++ b/bsd/kern/mach_loader.c
+@@ -1628,7 +1628,10 @@
+ 				    map,
+ 				    slide,
+ 				    result,
+ 				    imgp);
++				if (ret != LOAD_SUCCESS) {
++					printf("hakios: pf segment32 ret %d pass %d\n", ret, pass);
++				}
+ 				if (ret == LOAD_SUCCESS && scp->fileoff == 0 && scp->filesize > 0) {
+ 					/* Enforce a single segment mapping offset zero, with R+X
+ 					 * protection. */
+@@ -1681,9 +1684,12 @@
+ 				    vp,
+ 				    map,
+ 				    slide,
+ 				    result,
+ 				    imgp);
+ 
++				if (ret != LOAD_SUCCESS) {
++					printf("hakios: pf segment64 ret %d pass %d\n", ret, pass);
++				}
+ 				if (ret == LOAD_SUCCESS && scp64->fileoff == 0 && scp64->filesize > 0) {
+ 					/* Enforce a single segment mapping offset zero, with R+X
+ 					 * protection. */
+@@ -1947,5 +1953,8 @@
+ 			 * offset regardless of the PIE-ness of the main binary.
+ 			 */
+ 			ret = load_dylinker(dlp, header->cputype, map, thread, depth,
+ 			    dyld_aslr_offset, result, imgp);
++			if (ret != LOAD_SUCCESS) {
++				printf("hakios: pf dylinker ret %d\n", ret);
++			}
+ 		}
