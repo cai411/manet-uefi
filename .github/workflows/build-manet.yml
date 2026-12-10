@@ -14,7 +14,10 @@ jobs:
 
       - name: Fetch Mu-Silicium (with submodules)
         run: |
-          git clone --recursive --depth 1 \
+          # 必须 --recursive：build_uefi.py 启动时就会往 Mu_Basecore 里 git apply 补丁，
+          # 该目录不存在会直接 FileNotFoundError。不用 --depth，shallow clone 会让
+          # stuart_setup 的 submodule 更新与补丁历史比对出错。
+          git clone --recursive \
             https://github.com/Project-Silicium/Mu-Silicium.git "$RUNNER_TEMP/mu"
 
       - name: Install build dependencies
