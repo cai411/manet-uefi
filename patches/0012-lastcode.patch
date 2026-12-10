@@ -1,0 +1,25 @@
+From: manet bring-up
+Subject: [PATCH] mach_loader: name the code parse_machfile ends with
+
+The segment and dylinker traces stayed silent, so the answer is not one of
+theirs. What is left is the header check just above the return: a bad Mach-O
+that has a __XHDR segment becomes LOAD_BADMACHO_UPX. Print the code, whether
+that segment was seen, and what the two constants really are, so the value 4
+stops being ambiguous.
+
+---
+ bsd/kern/mach_loader.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/bsd/kern/mach_loader.c b/bsd/kern/mach_loader.c
+--- a/bsd/kern/mach_loader.c
++++ b/bsd/kern/mach_loader.c
+@@ -1986,6 +1986,8 @@
+ 		}
+ 	}
+ 
++	printf("hakios: pf end ret %d xhdr %d res %d upx %d\n",
++	    ret, found_xhdr, LOAD_RESOURCE, LOAD_BADMACHO_UPX);
+ 	if (ret == LOAD_BADMACHO && found_xhdr) {
+ 		ret = LOAD_BADMACHO_UPX;
+ 	}
