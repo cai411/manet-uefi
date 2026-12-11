@@ -1,0 +1,32 @@
+﻿From: manet bring-up
+Subject: [PATCH] kern_exec: name the step that fails after load_machfile
+
+load_machfile answers 0 for /sbin/launchd.darwin but execve still returns
+EFAULT, so the failure is in one of the steps between the loader and the
+commit of the new map: the runtime mitigations, or vm_map_exec, which is the
+one that brings in the arm64e shared region. Print both answers and the
+subtype asked for.
+
+---
+ bsd/kern/kern_exec.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -2149,6 +2149,8 @@
+ 	if ((error = imgact_setup_runtime_mitigations(imgp, &load_result, current_task(), new_task, map, p)) != 0) {
+ 		set_proc_name(imgp, p);
++		printf("hakios: imgact_setup_runtime_mitigations -> %d\n", error);
+ 		exec_failure_reason = os_reason_create(OS_REASON_EXEC, EXEC_EXIT_REASON_BAD_MACHO);
+ 		if (bootarg_execfailurereports) {
+ 			exec_failure_reason->osr_flags |= OS_REASON_FLAG_GENERATE_CRASH_REPORT;
+@@ -2324,6 +2326,9 @@
+ 	error = vm_map_exec(map, task, load_result.is_64bit_addr,
+ 	    (void *)p->p_fd.fd_rdir, cputype, cpu_subtype, reslide,
+ 	    (imgp->ip_flags & IMGPF_DRIVER) != 0,
+ 	    rsr_version);
++	printf("hakios: vm_map_exec sub 0x%x reslide %d rsr %u -> %d\n",
++	    cpu_subtype, reslide, rsr_version, error);
+ 
+ 	if (error) {
